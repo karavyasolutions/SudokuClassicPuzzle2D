@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <rect width="108" height="108" fill="#4C6FFF" stroke="none"/>
+  <path d="M28,25.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#9FB4FF" stroke="none"/>
+  <path d="M28,22.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="none"/>
+  <path d="M49,25.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#9FB4FF" stroke="none"/>
+  <path d="M49,22.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="none"/>
+  <path d="M70,25.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#D97A1E" stroke="none"/>
+  <path d="M70,22.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FF9F43" stroke="none"/>
+  <path d="M28,46.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#9FB4FF" stroke="none"/>
+  <path d="M28,43.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="none"/>
+  <path d="M49,46.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#1E9E77" stroke="none"/>
+  <path d="M49,43.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#2ECC9A" stroke="none"/>
+  <path d="M70,46.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#9FB4FF" stroke="none"/>
+  <path d="M70,43.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="none"/>
+  <path d="M28,67.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#D9A53A" stroke="none"/>
+  <path d="M28,64.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FFC83D" stroke="none"/>
+  <path d="M49,67.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#9FB4FF" stroke="none"/>
+  <path d="M49,64.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="none"/>
+  <path d="M70,67.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#9FB4FF" stroke="none"/>
+  <path d="M70,64.5 h10 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="none"/>
+  <path d="M50,48.0 h8 l-4.5,9.5" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

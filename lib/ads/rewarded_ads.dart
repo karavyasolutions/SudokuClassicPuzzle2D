@@ -3,17 +3,32 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-/// Ad configuration.
+/// Ad configuration for "Sudoku Classic Puzzle 2D".
 ///
-/// The IDs below are Google's official *test* IDs: they always serve test ads
-/// and are safe to use while developing. Before publishing, replace them with
-/// the App ID and rewarded ad unit ID from your own AdMob account (the App ID
-/// also lives in android/app/src/main/AndroidManifest.xml).
+/// Release builds (Play Store APK / AAB) use the real AdMob ad units.
+/// Debug builds (`flutter run`) use Google's official test units, so
+/// developers can never click their own live ads by mistake.
+/// The AdMob App ID lives in android/admob.properties.
 class AdConfig {
-  static const rewardedUnitId = 'ca-app-pub-3940256099942544/5224354917';
+  static const bool live = kReleaseMode;
+
+  /// Rewarded ad: "Watch Ad" (+10 coins) and the free hint video.
+  static const rewardedUnitId =
+      live ? 'ca-app-pub-7687233197856980/8207465833' : 'ca-app-pub-3940256099942544/5224354917';
 
   /// Full-page (interstitial) ad shown after a completed puzzle. Gives no coins.
-  static const interstitialUnitId = 'ca-app-pub-3940256099942544/1033173712';
+  static const interstitialUnitId =
+      live ? 'ca-app-pub-7687233197856980/2408344242' : 'ca-app-pub-3940256099942544/1033173712';
+
+  /// Banner at the bottom of the game screen.
+  static const bannerUnitId =
+      live ? 'ca-app-pub-7687233197856980/2691415270' : 'ca-app-pub-3940256099942544/6300978111';
+
+  /// Hashed IDs of the team's own phones: AdMob serves them test ads even in
+  /// release builds, so testing never counts as invalid clicks.
+  static const testDeviceIds = <String>[
+    '9A755EB38BEE6301C666E8BD719F3CF3', // Samsung Galaxy A23 (SM-A236E), team test phone
+  ];
 
   /// Show the full-page ad after every N completed puzzles (1 = every puzzle).
   /// The design PDF suggests 3; set to 1 as requested.
@@ -148,6 +163,7 @@ class AdMobRewardedBackend implements RewardedBackend {
         tagForChildDirectedTreatment: TagForChildDirectedTreatment.yes,
         tagForUnderAgeOfConsent: TagForUnderAgeOfConsent.yes,
         maxAdContentRating: MaxAdContentRating.g,
+        testDeviceIds: AdConfig.testDeviceIds,
       ),
     );
     await MobileAds.instance.initialize();

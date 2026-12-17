@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -17,13 +18,19 @@ import 'ui/screens/stats.dart';
 import 'ui/theme.dart';
 import 'ui/widgets.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase (android/app/google-services.json). The game never depends on it:
+  // if it cannot start, the app still runs normally.
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final state = AppState()
     ..ads = RewardedAds(AdMobRewardedBackend())
-    ..interstitial = InterstitialAds(AdMobInterstitialBackend());
+    ..interstitial = InterstitialAds(AdMobInterstitialBackend())
+    ..bannerAds = true;
   runApp(SudokuApp(state: state));
   // Ads start in the background and never block the game (PDF: launch flow).
   Future.delayed(const Duration(seconds: 2), () {
@@ -62,7 +69,7 @@ class _SudokuAppState extends State<SudokuApp> with WidgetsBindingObserver {
     return AppScope(
       state: widget.state,
       child: MaterialApp(
-        title: 'Sudoku - Daily Logic',
+        title: 'Sudoku Classic Puzzle 2D',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,

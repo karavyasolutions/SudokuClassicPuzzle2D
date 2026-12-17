@@ -142,7 +142,7 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
                         Crown(size: compact ? 38 : 48),
                         Semantics(
                           header: true,
-                          label: 'Sudoku - Daily Logic Puzzles',
+                          label: 'Sudoku Classic Puzzle 2D',
                           child: ExcludeSemantics(
                             child: Text(
                               'Sudoku',

@@ -307,7 +307,7 @@ Future<List<int>> _shareCard(SolveResult r) async {
   }
 
   text('SUDOKU', 120, 70);
-  text('Daily Logic Puzzles', 44, 210, color: Colors.white.withValues(alpha: 0.9));
+  text('Classic Puzzle 2D', 44, 210, color: Colors.white.withValues(alpha: 0.9));
   final card = RRect.fromRectAndRadius(const Rect.fromLTWH(140, 320, 800, 600), const Radius.circular(60));
   c.drawRRect(card.shift(const Offset(0, 18)), Paint()..color = const Color(0xFF3050D8));
   c.drawRRect(card, Paint()..color = Colors.white);

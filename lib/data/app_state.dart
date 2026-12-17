@@ -34,6 +34,7 @@ const int kExpertUnlock = 5;
 /// (offline-first; no personal data ever leaves the device).
 class AppState extends ChangeNotifier {
   late SharedPreferences _prefs;
+  bool _prefsReady = false;
   Settings settings = Settings();
   final sfx = Sfx.instance;
 
@@ -129,12 +130,16 @@ class AppState extends ChangeNotifier {
   /// Total coins earned from rewarded ads (kept for the record).
   int adCoinsEarned = 0;
   bool _adBusy = false;
+
+  /// Show the banner on the game screen (off in tests: no ad SDK there).
+  bool bannerAds = false;
   bool howToSeen = false;
   final Map<Difficulty, List<Puzzle>> _pool = {for (final d in Difficulty.values) d: []};
   final Map<String, Puzzle> _dailyCache = {};
 
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
+    _prefsReady = true;
     // Loaded first and outside the try below: the balance must always load.
     _wallet = CoinWallet(_prefs)..load();
     try {
@@ -185,6 +190,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _saveGame() {
+    if (!_prefsReady) return; // e.g. the app was paused before load() finished
     if (game == null) {
       _prefs.remove('game');
     } else {
