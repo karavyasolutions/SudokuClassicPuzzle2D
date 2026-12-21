@@ -30,9 +30,13 @@ class AdConfig {
     '9A755EB38BEE6301C666E8BD719F3CF3', // Samsung Galaxy A23 (SM-A236E), team test phone
   ];
 
-  /// Show the full-page ad after every N completed puzzles (1 = every puzzle).
-  /// The design PDF suggests 3; set to 1 as requested.
-  static const interstitialEvery = 1;
+  /// Show the full-page ad after every N completed puzzles (design PDF: 3).
+  /// Kept low for the Google Play Families policy.
+  static const interstitialEvery = 3;
+
+  /// How long the "Advertisement" notice shows before a full-page ad, so a
+  /// child knows the next screen is an ad and not the game.
+  static const adNoticeMs = 1600;
 
   /// Coins granted for one fully watched rewarded ad.
   static const rewardCoins = 10;

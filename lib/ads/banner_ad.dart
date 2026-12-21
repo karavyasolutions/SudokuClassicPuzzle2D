@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../data/app_state.dart';
-import '../ui/theme.dart';
+import '../ui/widgets.dart';
 import 'rewarded_ads.dart';
 
 /// Puts a banner ad under [child] (the game tool bar). Until an ad has
 /// loaded - or with no internet - only [child] is shown, unchanged.
 /// When the banner shows, it takes over the bottom system-bar inset.
+///
+/// Google Play Families policy: the ad must never look like the game. It sits
+/// on a plain grey strip (not the game's blue), is labelled "Advertisement",
+/// and is kept apart from the game buttons by a gap.
 class BannerBelow extends StatefulWidget {
   const BannerBelow({super.key, required this.child});
 
@@ -66,19 +70,38 @@ class _BannerBelowState extends State<BannerBelow> {
     final ad = _ad;
     if (ad == null || !_loaded) return widget.child;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final dark = chromeOf(context).dark;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         MediaQuery.removePadding(context: context, removeBottom: true, child: widget.child),
         Container(
           width: double.infinity,
-          color: Brand.skyBottom,
-          padding: EdgeInsets.only(top: 4, bottom: bottom + 4),
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF1B1F2A) : const Color(0xFFECEEF2),
+            border: Border(top: BorderSide(color: dark ? const Color(0xFF3A4052) : const Color(0xFFC9CED8), width: 1)),
+          ),
+          padding: EdgeInsets.only(top: 10, bottom: bottom + 6),
           alignment: Alignment.center,
-          child: SizedBox(
-            width: ad.size.width.toDouble(),
-            height: ad.size.height.toDouble(),
-            child: AdWidget(ad: ad),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Advertisement',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                  color: dark ? const Color(0xFFA0A6B5) : const Color(0xFF6B7280),
+                ),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: ad.size.width.toDouble(),
+                height: ad.size.height.toDouble(),
+                child: AdWidget(ad: ad),
+              ),
+            ],
           ),
         ),
       ],

@@ -133,6 +133,11 @@ class AppState extends ChangeNotifier {
 
   /// Show the banner on the game screen (off in tests: no ad SDK there).
   bool bannerAds = false;
+
+  /// True while the "Advertisement coming up" notice is on screen.
+  bool adNotice = false;
+  @visibleForTesting
+  Duration adNoticeDelay = const Duration(milliseconds: AdConfig.adNoticeMs);
   bool howToSeen = false;
   final Map<Difficulty, List<Puzzle>> _pool = {for (final d in Difficulty.values) d: []};
   final Map<String, Puzzle> _dailyCache = {};
@@ -907,6 +912,11 @@ class AppState extends ChangeNotifier {
       _showingInterstitial = true;
       final coinsBefore = coins;
       try {
+        adNotice = true; // "Advertisement" notice first (Families policy)
+        notifyListeners();
+        await Future<void>.delayed(adNoticeDelay);
+        adNotice = false;
+        notifyListeners();
         final shown = await ad.show();
         if (shown) winsSinceAd = 0;
       } finally {

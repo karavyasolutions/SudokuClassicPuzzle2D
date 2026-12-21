@@ -148,6 +148,7 @@ class _RootViewState extends State<RootView> {
               ),
             ),
             if (app.generating) const _Building(),
+            if (app.adNotice) const Positioned.fill(child: AdNoticeOverlay()),
             const Positioned.fill(child: CoinFlightLayer()),
           ],
         ),

@@ -133,6 +133,7 @@ Future<(AppState, FakeInterstitial)> solvedApp({bool fill = true}) async {
   final fake = FakeInterstitial(fill: fill);
   app.interstitial = InterstitialAds(fake);
   await app.interstitial!.start();
+  app.adNoticeDelay = Duration.zero;
   app.push(AppScreen.solved);
   return (app, fake);
 }
@@ -140,7 +141,7 @@ Future<(AppState, FakeInterstitial)> solvedApp({bool fill = true}) async {
 void interstitialTests() {
   test('full-page ad plays after a completed puzzle and gives no coins', () async {
     final (app, fake) = await solvedApp();
-    app.winsSinceAd = 1;
+    app.winsSinceAd = AdConfig.interstitialEvery;
     var went = false;
     await app.leaveSolved(() => went = true);
     expect(fake.shows, 1);
@@ -149,9 +150,9 @@ void interstitialTests() {
     expect(app.winsSinceAd, 0);
   });
 
-  test('no full-page ad when no puzzle was completed since the last one', () async {
+  test('no full-page ad before ${AdConfig.interstitialEvery} completed puzzles', () async {
     final (app, fake) = await solvedApp();
-    app.winsSinceAd = 0;
+    app.winsSinceAd = AdConfig.interstitialEvery - 1;
     var went = false;
     await app.leaveSolved(() => went = true);
     expect(fake.shows, 0);
@@ -160,7 +161,7 @@ void interstitialTests() {
 
   test('offline: no full-page ad, the player continues straight away', () async {
     final (app, fake) = await solvedApp(fill: false);
-    app.winsSinceAd = 1;
+    app.winsSinceAd = AdConfig.interstitialEvery;
     var went = false;
     await app.leaveSolved(() => went = true);
     expect(fake.shows, 0);

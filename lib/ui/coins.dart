@@ -155,12 +155,13 @@ class WatchAdButton extends StatelessWidget {
         };
         return Semantics(
           button: true,
-          label: ready ? 'Watch an ad to earn ${AdConfig.rewardCoins} coins' : label,
+          label: ready ? 'Optional advertisement: watch an ad to earn ${AdConfig.rewardCoins} coins' : label,
           child: ExcludeSemantics(
             child: Opacity(
               opacity: ready ? 1 : 0.75,
               child: Tile3D(
-                face: ready ? Brand.green : const Color(0xFF7D8CC4),
+                // Neutral colour, unlike the game's buttons: this is an ad offer.
+                face: ready ? const Color(0xFF3B4256) : const Color(0xFF7D8CC4),
                 depth: 4,
                 radius: 22,
                 padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
@@ -176,6 +177,7 @@ class WatchAdButton extends StatelessWidget {
                     else
                       Icon(ready ? Icons.smart_display_rounded : Icons.wifi_off_rounded, color: Colors.white, size: 22),
                     const SizedBox(width: 6),
+                    if (ready) ...[const AdTag(), const SizedBox(width: 5)],
                     Text(label, style: nunito(15, weight: 900, color: Colors.white)),
                     if (ready) ...[
                       const SizedBox(width: 6),
@@ -203,9 +205,10 @@ class WatchAdButton extends StatelessWidget {
     app.sfx.tap();
     final ok = await confirmDialog(
       context,
-      title: 'Watch a short ad?',
-      message: 'Watch the whole video to earn ${AdConfig.rewardCoins} coins.',
-      ok: 'WATCH',
+      title: 'Watch an advertisement?',
+      message: 'This is an optional ad. Watch the whole ad to get ${AdConfig.rewardCoins} coins.\nYou can say No and keep playing.',
+      ok: 'Watch Ad',
+      cancel: 'No thanks',
       okColor: Brand.green,
     );
     if (!ok) return;
@@ -484,7 +487,7 @@ class _HintDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              afford ? 'Use $cost coins for a hint?' : 'You need $cost coins for a hint.\nWatch a video for a free hint!',
+              afford ? 'Use $cost coins for a hint?' : 'You need $cost coins for a hint.\nOr watch an optional ad for a free hint.',
               textAlign: TextAlign.center,
               style: nunito(17, weight: 800, color: ch.ink),
             ),
@@ -499,6 +502,15 @@ class _HintDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _VideoHintButton(onTap: () => Navigator.pop(context, _HintChoice.video)),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const AdTag(),
+                const SizedBox(width: 6),
+                Text('Optional - plays an advertisement', style: nunito(13, weight: 700, color: ch.sub)),
+              ],
+            ),
             const SizedBox(height: 4),
             TextButton(
               onPressed: () => Navigator.pop(context, _HintChoice.no),
@@ -521,16 +533,16 @@ class _VideoHintButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final ads = AppScope.of(context).ads;
     if (ads == null) {
-      return const ChunkyButton(label: 'No video right now', icon: Icons.wifi_off_rounded, color: Brand.orange, height: 52, fontSize: 18);
+      return const ChunkyButton(label: 'No ad right now', icon: Icons.wifi_off_rounded, color: Brand.orange, height: 52, fontSize: 18);
     }
     return ListenableBuilder(
       listenable: ads,
       builder: (context, _) {
         final ready = ads.isReady;
         final label = switch (ads.status) {
-          AdStatus.ready => 'Watch video instead',
-          AdStatus.loading || AdStatus.showing => 'Loading video...',
-          AdStatus.unavailable => 'No video right now',
+          AdStatus.ready => 'Watch Ad: free hint',
+          AdStatus.loading || AdStatus.showing => 'Loading ad...',
+          AdStatus.unavailable => 'No ad right now',
         };
         return ChunkyButton(
           label: label,
@@ -545,6 +557,18 @@ class _VideoHintButton extends StatelessWidget {
   }
 }
 
+/// Small yellow "AD" marker: shows that a button plays an advertisement.
+class AdTag extends StatelessWidget {
+  const AdTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(color: const Color(0xFFFFE066), borderRadius: BorderRadius.circular(5)),
+    child: Text('AD', style: nunito(11, weight: 1000, color: const Color(0xFF3A2E00), height: 1.2)),
+  );
+}
+
 bool _needCoinsOpen = false;
 
 /// Shown when a hint is tapped with fewer than [CoinRules.hintCost] coins.
@@ -557,7 +581,7 @@ Future<void> showNeedCoinsDialog(BuildContext context) async {
     final watch = await confirmDialog(
       context,
       title: 'Not enough coins!',
-      message: 'Watch an ad to earn ${AdConfig.rewardCoins} coins.\nA hint costs ${CoinRules.hintCost} coins - you have ${app.coins}.',
+      message: 'Watch an optional ad to earn ${AdConfig.rewardCoins} coins.\nA hint costs ${CoinRules.hintCost} coins - you have ${app.coins}.',
       ok: 'Watch Ad (+${AdConfig.rewardCoins} Coins)',
       okColor: Brand.green,
     );
@@ -667,6 +691,47 @@ class _TxRow extends StatelessWidget {
             style: nunito(18, weight: 900, color: plus ? Brand.green : const Color(0xFFE5484D)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Shown for a moment before a full-page ad: tells the child that the next
+/// screen is an advertisement, not part of the game.
+class AdNoticeOverlay extends StatelessWidget {
+  const AdNoticeOverlay({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = chromeOf(context);
+    return ColoredBox(
+      color: Colors.black.withValues(alpha: 0.6),
+      child: Center(
+        child: Semantics(
+          liveRegion: true,
+          label: 'Advertisement coming up. Close it to keep playing.',
+          child: ExcludeSemantics(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 40),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+              decoration: BoxDecoration(color: ch.card, borderRadius: BorderRadius.circular(22)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AdTag(),
+                  const SizedBox(height: 10),
+                  Text('Advertisement', style: nunito(24, weight: 1000, color: ch.ink)),
+                  const SizedBox(height: 6),
+                  Text(
+                    'An ad is coming up.\nClose it to keep playing.',
+                    textAlign: TextAlign.center,
+                    style: nunito(16, weight: 700, color: ch.sub),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
