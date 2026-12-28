@@ -5,18 +5,17 @@ import 'logic_solver.dart';
 
 /// The five levels with the exact clue ranges from the design document.
 enum Difficulty {
-  beginner('Beginner', 45, 50, 1, 5, 'Naked & hidden singles'),
-  easy('Easy', 38, 44, 1, 10, 'Singles + row / column scanning'),
-  medium('Medium', 32, 37, 3, 20, 'Pairs, pointing, box-line'),
-  hard('Hard', 27, 31, 4, 30, 'Hidden pairs, X-Wing, colouring'),
-  expert('Expert', 22, 26, 5, 50, 'Swordfish, XY-Wing, chains');
+  beginner('Beginner', 45, 50, 1, 'Naked & hidden singles'),
+  easy('Easy', 38, 44, 1, 'Singles + row / column scanning'),
+  medium('Medium', 32, 37, 3, 'Pairs, pointing, box-line'),
+  hard('Hard', 27, 31, 4, 'Hidden pairs, X-Wing, colouring'),
+  expert('Expert', 22, 26, 5, 'Swordfish, XY-Wing, chains');
 
-  const Difficulty(this.label, this.minClues, this.maxClues, this.targetTier, this.coins, this.techniques);
+  const Difficulty(this.label, this.minClues, this.maxClues, this.targetTier, this.techniques);
   final String label;
   final int minClues;
   final int maxClues;
   final int targetTier;
-  final int coins;
   final String techniques;
 
   String get clueText => this == Difficulty.beginner ? '45 - 50 clues' : '$minClues - $maxClues clues';

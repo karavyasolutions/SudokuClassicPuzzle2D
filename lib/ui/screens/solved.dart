@@ -24,9 +24,6 @@ class SolvedScreen extends StatefulWidget {
 class _SolvedScreenState extends State<SolvedScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
   int _starsShown = 0;
-  final _coinsKey = GlobalKey();
-  bool _flown = false;
-  AppState? _app;
 
   @override
   void initState() {
@@ -36,16 +33,13 @@ class _SolvedScreenState extends State<SolvedScreen> with SingleTickerProviderSt
 
   Future<void> _animate() async {
     final app = AppScope.of(context);
-    _app = app;
     final r = app.lastResult;
     if (r == null) return;
     if (app.settings.reduceMotion) {
       _c.value = 1;
       setState(() => _starsShown = 3);
-      _flyCoins();
       return;
     }
-    Future.delayed(const Duration(milliseconds: 1700), _flyCoins);
     _c.forward();
     for (var i = 1; i <= 3; i++) {
       await Future.delayed(const Duration(milliseconds: 320));
@@ -55,22 +49,8 @@ class _SolvedScreenState extends State<SolvedScreen> with SingleTickerProviderSt
     }
   }
 
-  /// Coins earned fly from the card into the wallet chip.
-  void _flyCoins() {
-    if (_flown || !mounted) return;
-    _flown = true;
-    final app = AppScope.of(context);
-    final box = _coinsKey.currentContext?.findRenderObject() as RenderBox?;
-    final from = box?.localToGlobal(box.size.center(Offset.zero));
-    app.flyCoins(app.lastResult?.coins ?? 0, from: from);
-  }
-
   @override
   void dispose() {
-    if (!_flown) {
-      final app = _app;
-      if (app != null) Future.microtask(app.settleCoins);
-    }
     _c.dispose();
     super.dispose();
   }
@@ -152,7 +132,7 @@ class _SolvedScreenState extends State<SolvedScreen> with SingleTickerProviderSt
                               ),
                             ),
                             SizedBox(height: compact ? 10 : 16),
-                            _ResultCard(result: r, t: t, compact: compact, coinsKey: _coinsKey),
+                            _ResultCard(result: r, t: t, compact: compact, balance: app.coins),
                             SizedBox(height: compact ? 12 : 24),
                             ChunkyButton(
                               label: 'Next Puzzle',
@@ -206,11 +186,12 @@ class _SolvedScreenState extends State<SolvedScreen> with SingleTickerProviderSt
   }
 }
 
-/// White card: Time and Coins (score), plus mistakes / hints and a new-best tag.
+/// White card: Time and coin balance, plus mistakes / hints and a new-best tag.
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.result, required this.t, required this.compact, required this.coinsKey});
+  const _ResultCard({required this.result, required this.t, required this.compact, required this.balance});
 
-  final GlobalKey coinsKey;
+  /// The player's coins. Solving a puzzle does not change them.
+  final int balance;
 
   final SolveResult result;
   final double t;
@@ -220,12 +201,11 @@ class _ResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = result;
     const ink = Brand.ink, sub = Color(0xFF55617F);
-    Widget cell(IconData icon, Color c, String label, String value, {Key? key}) => Expanded(
+    Widget cell(IconData icon, Color c, String label, String value) => Expanded(
       child: Semantics(
         label: '$label $value',
         child: ExcludeSemantics(
           child: Column(
-            key: key,
             children: [
               if (!compact)
                 icon == Icons.monetization_on_rounded ? const GoldCoin(size: 30) : Icon(icon, color: c, size: 30),
@@ -255,7 +235,7 @@ class _ResultCard extends StatelessWidget {
                   formatTime((r.ms * Curves.easeOut.transform(t)).round()),
                 ),
                 const VerticalDivider(color: Color(0xFFE1E7F5), thickness: 2),
-                cell(Icons.monetization_on_rounded, Brand.gold, 'COINS', '+${(r.coins * t).round()}', key: coinsKey),
+                cell(Icons.monetization_on_rounded, Brand.gold, 'COINS', '$balance'),
               ],
             ),
           ),

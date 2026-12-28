@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudoku_game/ads/banner_ad.dart';
 import 'package:sudoku_game/data/app_state.dart';
 import 'package:sudoku_game/main.dart';
 
@@ -78,7 +79,7 @@ Future<void> runFlow(WidgetTester tester, Size size) async {
   await settle(tester, 2600);
   expect(app.screen, AppScreen.solved);
   expect(app.lastResult!.stars, 3); // fast and under 6 mistakes (hints do not cost stars)
-  expect(app.coins, greaterThan(0));
+  expect(app.coins, 20); // solving gives no coins
   await settle(tester, 2500);
 
   for (final s in [AppScreen.daily, AppScreen.stats, AppScreen.settings, AppScreen.privacy, AppScreen.newGame]) {
@@ -116,4 +117,33 @@ void main() {
     (t) => runFlow(t, const Size(360, 640)),
     timeout: const Timeout(Duration(seconds: 90)),
   );
+  // Same flow with a banner on every screen: nothing may overflow.
+  testWidgets(
+    'full flow on a small phone with a banner ad',
+    (t) async {
+      BannerFrame.fakeAd = const ColoredBox(key: ValueKey('ad'), color: Colors.black);
+      addTearDown(() => BannerFrame.fakeAd = null);
+      await runFlow(t, const Size(360, 640));
+      expect(find.byKey(const ValueKey('ad')), findsOneWidget);
+    },
+    timeout: const Timeout(Duration(seconds: 90)),
+  );
+  testWidgets('no banner on the launch splash, one banner on every other screen', (t) async {
+    BannerFrame.fakeAd = const ColoredBox(key: ValueKey('ad'), color: Colors.black);
+    addTearDown(() => BannerFrame.fakeAd = null);
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState();
+    await t.pumpWidget(SudokuApp(state: app));
+    expect(app.screen, AppScreen.splash);
+    expect(find.byKey(const ValueKey('ad')), findsNothing);
+    await t.runAsync(() => Future.delayed(const Duration(seconds: 3)));
+    await settle(t);
+    for (final s in [AppScreen.menu, AppScreen.howTo, AppScreen.daily, AppScreen.stats, AppScreen.settings, AppScreen.privacy, AppScreen.newGame]) {
+      app.goHome();
+      if (s != AppScreen.menu) app.push(s);
+      await settle(t, 600);
+      expect(app.screen, s);
+      expect(find.byKey(const ValueKey('ad')), findsOneWidget, reason: '$s');
+    }
+  });
 }

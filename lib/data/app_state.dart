@@ -98,7 +98,7 @@ class AppState extends ChangeNotifier {
   // ---------------------------------------------------------------- persistent
   GameState? game;
   List<GameRecord> records = [];
-  /// Coin balance + history (welcome bonus, hints, rewarded ads, puzzles).
+  /// Coin balance + history (welcome bonus, hints, rewarded ads).
   CoinWallet? _wallet;
   CoinWallet get wallet => _wallet!;
 
@@ -131,7 +131,7 @@ class AppState extends ChangeNotifier {
   int adCoinsEarned = 0;
   bool _adBusy = false;
 
-  /// Show the banner on the game screen (off in tests: no ad SDK there).
+  /// Show the banner under the screens (off in tests: no ad SDK there).
   bool bannerAds = false;
 
   /// True while the "Advertisement coming up" notice is on screen.
@@ -851,10 +851,7 @@ class AppState extends ChangeNotifier {
     final ms = g.elapsedMs;
     final prev = bestTime(g.puzzle.difficulty);
     final newBest = prev == null || ms < prev;
-    var earned = g.puzzle.difficulty.coins;
-    if (prev != null && ms < prev) earned += (g.puzzle.difficulty.coins ~/ 2).clamp(5, 100);
-    wallet.credit(earned, CoinTxType.puzzleReward);
-    coinsInFlight += earned; // shown flying into the wallet on the Solved screen
+    // No coins here: only a confirmed rewarded ad adds coins (_grantAdReward).
     winsSinceAd++;
     final rec = records.where((r) => r.id == g.recordId).toList();
     final r = rec.isNotEmpty
@@ -877,7 +874,6 @@ class AppState extends ChangeNotifier {
       mistakes: g.mistakes,
       hints: g.hintsUsed,
       stars: g.stars,
-      coins: earned,
       newBest: newBest,
       solution: g.puzzle.solution,
       daily: g.puzzle.dailyKey != null,

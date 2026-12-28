@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'ads/banner_ad.dart';
 import 'ads/rewarded_ads.dart';
 import 'data/app_state.dart';
 import 'ui/coins.dart';
@@ -137,14 +138,17 @@ class _RootViewState extends State<RootView> {
         body: Stack(
           children: [
             Positioned.fill(
-              child: AnimatedSwitcher(
-                duration: Duration(milliseconds: app.settings.reduceMotion ? 0 : 260),
-                switchInCurve: Curves.easeOutCubic,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(anim), child: child),
+              child: BannerFrame(
+                show: app.screen != AppScreen.splash,
+                child: AnimatedSwitcher(
+                  duration: Duration(milliseconds: app.settings.reduceMotion ? 0 : 260),
+                  switchInCurve: Curves.easeOutCubic,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(anim), child: child),
+                  ),
+                  child: KeyedSubtree(key: ValueKey(app.screen), child: _screen(app.screen)),
                 ),
-                child: KeyedSubtree(key: ValueKey(app.screen), child: _screen(app.screen)),
               ),
             ),
             if (app.generating) const _Building(),

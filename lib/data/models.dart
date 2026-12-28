@@ -239,7 +239,6 @@ class SolveResult {
     required this.mistakes,
     required this.hints,
     required this.stars,
-    required this.coins,
     required this.newBest,
     required this.solution,
     required this.daily,
@@ -250,7 +249,6 @@ class SolveResult {
   final int mistakes;
   final int hints;
   final int stars;
-  final int coins;
   final bool newBest;
   final List<int> solution;
   final bool daily;

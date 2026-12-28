@@ -20,7 +20,7 @@ class AdConfig {
   static const interstitialUnitId =
       live ? 'ca-app-pub-7687233197856980/2408344242' : 'ca-app-pub-3940256099942544/1033173712';
 
-  /// Banner at the bottom of the game screen.
+  /// Banner at the bottom of every screen except the launch splash.
   static const bannerUnitId =
       live ? 'ca-app-pub-7687233197856980/2691415270' : 'ca-app-pub-3940256099942544/6300978111';
 
@@ -30,9 +30,9 @@ class AdConfig {
     '9A755EB38BEE6301C666E8BD719F3CF3', // Samsung Galaxy A23 (SM-A236E), team test phone
   ];
 
-  /// Show the full-page ad after every N completed puzzles (design PDF: 3).
-  /// Kept low for the Google Play Families policy.
-  static const interstitialEvery = 3;
+  /// Show the full-page ad after every N completed puzzles (1 = every puzzle).
+  /// Raise it if Google Play finds the ads too frequent (Families policy).
+  static const interstitialEvery = 1;
 
   /// How long the "Advertisement" notice shows before a full-page ad, so a
   /// child knows the next screen is an ad and not the game.
@@ -41,6 +41,11 @@ class AdConfig {
   /// Coins granted for one fully watched rewarded ad.
   static const rewardCoins = 10;
 }
+
+/// Writes the AdMob error to the device log (`adb logcat -s flutter`), so
+/// "no ad" can be explained: 0 internal, 1 invalid request, 2 network, 3 no fill.
+void logAdError(String type, LoadAdError e) =>
+    debugPrint('AdMob $type failed to load: code=${e.code} domain=${e.domain} ${e.message}');
 
 enum AdStatus { loading, ready, showing, unavailable }
 
@@ -126,15 +131,18 @@ class RewardedAds extends ChangeNotifier {
     _set(AdStatus.showing);
     var earned = false;
     var shown = false;
+    var finished = false;
     try {
       shown = await backend.show(
         onEarned: () {
-          if (earned) return;
+          // Ignore repeats, and stale events from an ad that is already over.
+          if (earned || finished) return;
           earned = true;
           onReward();
         },
       );
     } catch (_) {}
+    finished = true;
     status = AdStatus.loading;
     unawaited(_load()); // preload the next one
     if (earned) return AdOutcome.rewarded;
@@ -151,7 +159,12 @@ class RewardedAds extends ChangeNotifier {
 Future<void>? _mobileAdsInit;
 
 /// Initialises AdMob once for all ad types (child-directed, G-rated).
-Future<void> initMobileAds() => _mobileAdsInit ??= AdMobRewardedBackend._init();
+/// A failed start is forgotten, so the next ad request tries again.
+Future<void> initMobileAds() => _mobileAdsInit ??= AdMobRewardedBackend._init().catchError((Object e) {
+  _mobileAdsInit = null;
+  debugPrint('AdMob failed to start: $e');
+  throw e;
+});
 
 /// Google AdMob implementation, configured for a children's audience:
 /// child-directed treatment, under-age-of-consent and G-rated ads only.
@@ -186,6 +199,7 @@ class AdMobRewardedBackend implements RewardedBackend {
           if (!done.isCompleted) done.complete(true);
         },
         onAdFailedToLoad: (error) {
+          logAdError('rewarded', error);
           if (!done.isCompleted) done.complete(false);
         },
       ),
@@ -307,6 +321,7 @@ class AdMobInterstitialBackend implements InterstitialBackend {
           if (!done.isCompleted) done.complete(true);
         },
         onAdFailedToLoad: (error) {
+          logAdError('full-page', error);
           if (!done.isCompleted) done.complete(false);
         },
       ),

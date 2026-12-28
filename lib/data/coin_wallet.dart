@@ -20,7 +20,10 @@ enum CoinTxType {
   welcomeBonus('Welcome bonus'),
   hint('Hint used'),
   rewardedAd('Rewarded ad'),
+
+  /// No longer given. Kept so old entries still show in the coin history.
   puzzleReward('Puzzle solved'),
+
   reset('Statistics reset');
 
   const CoinTxType(this.label);
@@ -123,8 +126,11 @@ class CoinWallet {
   }
 
   /// Adds [amount] (> 0) coins. Returns the transaction, or null if ignored.
+  /// Only a confirmed rewarded ad (and the one-time welcome bonus) may add
+  /// coins; any other reason is refused.
   CoinTransaction? credit(int amount, CoinTxType type) {
     if (amount <= 0) return null;
+    if (type != CoinTxType.rewardedAd && type != CoinTxType.welcomeBonus) return null;
     return _apply(amount, type);
   }
 

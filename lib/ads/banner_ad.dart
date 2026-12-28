@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -5,62 +7,105 @@ import '../data/app_state.dart';
 import '../ui/widgets.dart';
 import 'rewarded_ads.dart';
 
-/// Puts a banner ad under [child] (the game tool bar). Until an ad has
-/// loaded - or with no internet - only [child] is shown, unchanged.
+/// Shows [child] with one banner ad under it. A single banner is shared by all
+/// screens, so changing screen does not request a new ad. Until an ad has
+/// loaded - or with no internet - [child] fills the whole space.
 /// When the banner shows, it takes over the bottom system-bar inset.
 ///
 /// Google Play Families policy: the ad must never look like the game. It sits
 /// on a plain grey strip (not the game's blue), is labelled "Advertisement",
 /// and is kept apart from the game buttons by a gap.
-class BannerBelow extends StatefulWidget {
-  const BannerBelow({super.key, required this.child});
+class BannerFrame extends StatefulWidget {
+  const BannerFrame({super.key, required this.show, required this.child});
 
+  /// False on the launch splash: no ads while the app is starting.
+  final bool show;
   final Widget child;
 
+  /// Stands in for a loaded ad in layout tests (no ad SDK there).
+  @visibleForTesting
+  static Widget? fakeAd;
+
   @override
-  State<BannerBelow> createState() => _BannerBelowState();
+  State<BannerFrame> createState() => _BannerFrameState();
 }
 
-class _BannerBelowState extends State<BannerBelow> {
+class _BannerFrameState extends State<BannerFrame> {
+  static const _size = AdSize.banner;
+  static const _backoff = [15, 30, 60, 120];
+
   BannerAd? _ad;
   bool _loaded = false;
   bool _started = false;
+  Timer? _retry;
+  int _failures = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
+    _startIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(BannerFrame old) {
+    super.didUpdateWidget(old);
+    _startIfNeeded();
+  }
+
+  void _startIfNeeded() {
+    if (_started || !widget.show || !AppScope.of(context).bannerAds) return;
     _started = true;
-    if (AppScope.of(context).bannerAds) _load();
+    _load();
+  }
+
+  void _retryLater() {
+    if (!mounted) return;
+    final wait = _backoff[_failures.clamp(0, _backoff.length - 1)];
+    _failures++;
+    _retry?.cancel();
+    _retry = Timer(Duration(seconds: wait), _load);
   }
 
   Future<void> _load() async {
     try {
       await initMobileAds();
     } catch (_) {
+      _retryLater();
       return;
     }
     if (!mounted) return;
     final ad = BannerAd(
       adUnitId: AdConfig.bannerUnitId,
-      size: AdSize.banner,
+      size: _size,
       request: const AdRequest(nonPersonalizedAds: true),
       listener: BannerAdListener(
         onAdLoaded: (_) {
+          _failures = 0;
           if (mounted) setState(() => _loaded = true);
         },
-        onAdFailedToLoad: (ad, _) {
+        onAdFailedToLoad: (ad, error) {
+          logAdError('banner', error);
+          // A failed refresh keeps the banner that is already on screen.
+          if (_loaded) return;
           ad.dispose();
-          if (mounted) setState(() => _ad = null);
+          _ad = null;
+          _retryLater();
         },
       ),
     );
     _ad = ad;
-    ad.load();
+    try {
+      await ad.load();
+    } catch (_) {
+      ad.dispose();
+      _ad = null;
+      _retryLater();
+    }
   }
 
   @override
   void dispose() {
+    _retry?.cancel();
     _ad?.dispose();
     super.dispose();
   }
@@ -68,13 +113,17 @@ class _BannerBelowState extends State<BannerBelow> {
   @override
   Widget build(BuildContext context) {
     final ad = _ad;
-    if (ad == null || !_loaded) return widget.child;
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    final content = BannerFrame.fakeAd ?? (ad != null && _loaded ? AdWidget(ad: ad) : null);
+    final visible = widget.show && content != null;
+    final media = MediaQuery.of(context);
+    final bottom = media.padding.bottom;
     final dark = chromeOf(context).dark;
     return Column(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        MediaQuery.removePadding(context: context, removeBottom: true, child: widget.child),
+        Expanded(
+          child: MediaQuery(data: media.removePadding(removeBottom: visible), child: widget.child),
+        ),
+        if (visible)
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
@@ -97,9 +146,9 @@ class _BannerBelowState extends State<BannerBelow> {
               ),
               const SizedBox(height: 4),
               SizedBox(
-                width: ad.size.width.toDouble(),
-                height: ad.size.height.toDouble(),
-                child: AdWidget(ad: ad),
+                width: _size.width.toDouble(),
+                height: _size.height.toDouble(),
+                child: content,
               ),
             ],
           ),

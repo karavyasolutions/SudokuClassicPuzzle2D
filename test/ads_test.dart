@@ -3,13 +3,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku_game/ads/rewarded_ads.dart';
 import 'package:sudoku_game/data/app_state.dart';
 
-enum Mode { complete, closeEarly, failShow, doubleReward, noFill }
+enum Mode { complete, closeEarly, failShow, doubleReward, lateReward, rewardThenError, noFill }
 
 class FakeBackend implements RewardedBackend {
   FakeBackend(this.mode);
 
   Mode mode;
   int loads = 0;
+  void Function()? lateEvent;
 
   @override
   Future<void> initialize() async {}
@@ -32,6 +33,12 @@ class FakeBackend implements RewardedBackend {
         return true;
       case Mode.closeEarly:
         return true;
+      case Mode.lateReward: // a stale event, long after the ad was closed
+        lateEvent = onEarned;
+        return true;
+      case Mode.rewardThenError:
+        onEarned();
+        throw Exception('playback error after the reward');
       case Mode.failShow:
       case Mode.noFill:
         return false;

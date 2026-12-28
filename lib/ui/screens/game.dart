@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../ads/banner_ad.dart';
 import '../../data/app_state.dart';
 import '../../data/coin_wallet.dart';
 import '../../data/models.dart';
@@ -69,7 +68,7 @@ class GameScreen extends StatelessWidget {
                     child: _NumberPad(game: g, compact: compact),
                   ),
                   SizedBox(height: compact ? 8 : 12),
-                  BannerBelow(child: _ToolBar(game: g, compact: compact)),
+                  _ToolBar(game: g, compact: compact),
                 ],
               );
             },

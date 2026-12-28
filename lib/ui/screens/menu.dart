@@ -130,7 +130,8 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
                   ),
                 ),
                 SafeArea(
-                  child: Padding(
+                  // Scrolls only when a small phone with a banner ad is too short.
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 34),
                     child: Column(
                       children: [

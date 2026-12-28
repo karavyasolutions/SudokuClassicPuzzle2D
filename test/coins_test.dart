@@ -5,7 +5,7 @@ import 'package:sudoku_game/data/app_state.dart';
 import 'package:sudoku_game/data/coin_wallet.dart';
 import 'package:sudoku_game/engine/generator.dart';
 
-import 'ads_test.dart' show FakeBackend, Mode;
+import 'ads_test.dart' show FakeBackend, FakeInterstitial, Mode;
 
 Future<AppState> freshApp([Map<String, Object> prefs = const {}]) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -270,6 +270,99 @@ void main() {
       expect(app.canHint, isTrue);
       app.pause();
       expect(app.canHint, isFalse);
+    });
+  });
+
+  group('only a rewarded ad adds coins', () {
+    /// Plays the current puzzle to the end through the normal input path.
+    Future<void> solve(AppState app) async {
+      final g = app.game!;
+      app.settings.reduceMotion = true;
+      for (var i = 0; i < 81; i++) {
+        if (g.values[i] == g.puzzle.solution[i]) continue;
+        app.tapCell(i);
+        app.tapDigit(g.puzzle.solution[i]);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(app.screen, AppScreen.solved);
+    }
+
+    test('solving a puzzle adds 0, also with a new best time', () async {
+      final app = await playing(coins: 55);
+      for (var round = 0; round < 3; round++) {
+        app.pause(); // the stopwatch restarts from this time on resume
+        app.game!.elapsedMs = 90000 - round * 20000; // faster every time
+        app.resume();
+        await solve(app);
+        expect(app.lastResult!.newBest, isTrue);
+        expect(app.coins, 55);
+        expect(app.coinsShown, 55);
+        await app.startNewGame(Difficulty.beginner);
+      }
+      expect(app.wallet.history, isEmpty);
+      expect((await restart()).coins, 55);
+    });
+
+    test('solving and then a full-page ad adds 0', () async {
+      final app = await playing(coins: 55);
+      final fake = FakeInterstitial();
+      app.interstitial = InterstitialAds(fake);
+      app.adNoticeDelay = Duration.zero;
+      await app.interstitial!.start();
+      await solve(app);
+      await app.leaveSolved(app.nextPuzzle);
+      expect(fake.shows, 1);
+      expect(app.screen, AppScreen.game); // the normal flow continues
+      expect(app.coins, 55);
+      expect((await restart()).coins, 55);
+    });
+
+    test('new game, new level, daily and restart add 0', () async {
+      final app = await playing(coins: 55);
+      for (final d in [Difficulty.beginner, Difficulty.easy, Difficulty.medium]) {
+        await app.startNewGame(d);
+        expect(app.coins, 55);
+      }
+      await app.startDaily(DateTime.now());
+      app.restart();
+      expect(app.coins, 55);
+      expect(app.wallet.history, isEmpty);
+    });
+
+    test('the wallet refuses a puzzle reward', () async {
+      final app = await playing(coins: 55);
+      expect(app.wallet.credit(20, CoinTxType.puzzleReward), isNull);
+      expect(app.coins, 55);
+    });
+
+    test('55 -> rewarded ad -> 65 -> second ad -> 75, kept after a restart', () async {
+      final app = await playing(coins: 55);
+      app.ads = RewardedAds(FakeBackend(Mode.complete));
+      await app.ads!.start();
+      await app.watchAd();
+      expect(app.coins, 65);
+      await Future<void>.delayed(Duration.zero);
+      await app.watchAd();
+      expect(app.coins, 75);
+      expect((await restart()).coins, 75);
+    });
+
+    test('a reward event after the ad is over adds 0', () async {
+      final app = await playing(coins: 55);
+      final b = FakeBackend(Mode.lateReward);
+      app.ads = RewardedAds(b);
+      await app.ads!.start();
+      expect(await app.watchAd(), AdOutcome.closedEarly);
+      b.lateEvent!();
+      expect(app.coins, 55);
+    });
+
+    test('an error after AdMob confirmed the reward still adds 10', () async {
+      final app = await playing(coins: 55);
+      app.ads = RewardedAds(FakeBackend(Mode.rewardThenError));
+      await app.ads!.start();
+      expect(await app.watchAd(), AdOutcome.rewarded);
+      expect(app.coins, 65);
     });
   });
 }
